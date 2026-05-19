@@ -104,22 +104,21 @@ func (s ParcelStore) SetAddress(number int, address string) error {
 	// реализуйте обновление адреса в таблице parcel
 	// менять адрес можно только если значение статуса registered
 
-	p := Parcel{}
+	res, err := s.db.Exec("UPDATE parcel SET address = :address WHERE number = :number AND status = :status",
+		sql.Named("address", address),
+		sql.Named("number", number),
+		sql.Named("status", ParcelStatusRegistered))
 
-	row := s.db.QueryRow("SELECT status FROM parcel WHERE number = :number",
-		sql.Named("number", number))
-
-	err := row.Scan(&p.Status)
 	if err != nil {
 		log.Println(err)
 		return err
 	}
 
-	if p.Status == ParcelStatusRegistered {
-		_, err = s.db.Exec("UPDATE parcel SET address = :address WHERE number = :number",
-			sql.Named("address", address),
-			sql.Named("number", number))
-	} else {
+	statusNumber, err := res.RowsAffected()
+	if err != nil {
+		return err
+	}
+	if statusNumber == 0 {
 		fmt.Println("Регистрация прошла. Смена адреса невозможна.")
 	}
 
@@ -130,21 +129,21 @@ func (s ParcelStore) Delete(number int) error {
 	// реализуйте удаление строки из таблицы parcel
 	// удалять строку можно только если значение статуса registered
 
-	p := Parcel{}
+	res, err := s.db.Exec("DELETE FROM parcel WHERE number = :number AND status = :status",
+		sql.Named("number", number),
+		sql.Named("status", ParcelStatusRegistered))
 
-	row := s.db.QueryRow("SELECT status FROM parcel WHERE number = :number",
-		sql.Named("number", number))
-
-	err := row.Scan(&p.Status)
 	if err != nil {
 		log.Println(err)
 		return err
 	}
 
-	if p.Status == ParcelStatusRegistered {
-		_, err = s.db.Exec("DELETE FROM parcel WHERE number = :number",
-			sql.Named("number", number))
-	} else {
+	statusNumber, err := res.RowsAffected()
+	if err != nil {
+		return err
+	}
+
+	if statusNumber == 0 {
 		fmt.Println("Регистрация прошла. Удаление заявки невозможно.")
 
 	}

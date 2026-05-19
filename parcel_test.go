@@ -52,9 +52,10 @@ func TestAddGetDelete(t *testing.T) {
 	require.NoError(t, err)
 	require.NotZero(t, testAdd.Number)
 
-	assert.Equal(t, parcel.Client, testAdd.Client)
-	assert.Equal(t, parcel.Address, testAdd.Address)
-	assert.Equal(t, ParcelStatusRegistered, testAdd.Status)
+	expected := parcel
+	expected.Number = testAdd.Number
+
+	assert.Equal(t, expected, testAdd)
 
 	// get
 	// получите только что добавленную посылку, убедитесь в отсутствии ошибки
@@ -63,10 +64,7 @@ func TestAddGetDelete(t *testing.T) {
 	testGet, err := store.Get(testAdd.Number)
 	require.NoError(t, err)
 
-	assert.Equal(t, testAdd.Number, testGet.Number)
-	assert.Equal(t, parcel.Client, testGet.Client)
-	assert.Equal(t, parcel.Address, testGet.Address)
-	assert.Equal(t, ParcelStatusRegistered, testGet.Status)
+	assert.Equal(t, testAdd, testGet)
 
 	// delete
 	// удалите добавленную посылку, убедитесь в отсутствии ошибки
@@ -103,10 +101,6 @@ func TestSetAddress(t *testing.T) {
 	require.NoError(t, err)
 	require.NotZero(t, testAdd.Number)
 
-	assert.Equal(t, parcel.Client, testAdd.Client)
-	assert.Equal(t, parcel.Address, testAdd.Address)
-	assert.Equal(t, ParcelStatusRegistered, testAdd.Status)
-
 	// set address
 	// обновите адрес, убедитесь в отсутствии ошибки
 	newAddress := "new test address"
@@ -120,7 +114,10 @@ func TestSetAddress(t *testing.T) {
 	res, err := store.Get(testAdd.Number)
 	require.NoError(t, err)
 
-	assert.Equal(t, newAddress, res.Address)
+	expected := testAdd
+	expected.Address = newAddress
+
+	assert.Equal(t, expected, res)
 
 }
 
@@ -152,13 +149,16 @@ func TestSetStatus(t *testing.T) {
 	err = service.NextStatus(testAdd.Number)
 	require.NoError(t, err)
 
+	expected := testAdd
+	expected.Status = ParcelStatusSent
+
 	// check
 	// получите добавленную посылку и убедитесь, что статус обновился
 
 	res, err := service.store.Get(testAdd.Number)
 	require.NoError(t, err)
 
-	assert.Equal(t, ParcelStatusSent, res.Status)
+	assert.Equal(t, expected, res)
 
 }
 
@@ -173,7 +173,6 @@ func TestGetByClient(t *testing.T) {
 	defer db.Close()
 
 	store := NewParcelStore(db)
-	//parcel := getTestParcel()
 	service := NewParcelService(store)
 
 	parcels := []Parcel{
@@ -198,14 +197,13 @@ func TestGetByClient(t *testing.T) {
 
 		id := registered.Number
 		// обновляем идентификатор добавленной у посылки
-		parcels[i].Number = id
-
 		// сохраняем добавленную посылку в структуру map, чтобы её можно было легко достать по идентификатору посылки
+		parcels[i] = registered
 		parcelMap[id] = parcels[i]
 	}
 
 	// get by client
-	//storedParcels, err := // получите список посылок по идентификатору клиента, сохранённого в переменной client
+	// получите список посылок по идентификатору клиента, сохранённого в переменной client
 	// убедитесь в отсутствии ошибки
 	// убедитесь, что количество полученных посылок совпадает с количеством добавленных
 
@@ -221,9 +219,7 @@ func TestGetByClient(t *testing.T) {
 
 		val, ok := parcelMap[parcel.Number]
 		require.True(t, ok, "посылка %d должна быть в parcelMap", parcel.Number)
-		assert.Equal(t, val.Client, parcel.Client)
-		assert.Equal(t, val.Address, parcel.Address)
-		assert.Equal(t, val.Status, parcel.Status)
+		assert.Equal(t, val, parcel)
 
 	}
 }

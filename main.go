@@ -106,8 +106,6 @@ func main() {
 	}
 	defer db.Close()
 
-	//store := // создайте объект ParcelStore функцией NewParcelStore
-
 	store := NewParcelStore(db)
 	service := NewParcelService(store)
 
